@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🤖 פורטל למידה — Claude Code</title>
+  <style>/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #6C63FF;
+  --primary-dark: #5a52e0;
+  --secondary: #FF6584;
+  --accent: #43CBFF;
+  --success: #43D17A;
+  --warning: #FFD166;
+  --bg: #0F0F1A;
+  --bg2: #1A1A2E;
+  --bg3: #16213E;
+  --card: #1E1E3A;
+  --card2: #252547;
+  --border: #2E2E5A;
+  --text: #E8E8FF;
+  --text-muted: #9090BB;
+  --sidebar-w: 280px;
+  --topbar-h: 64px;
+  --radius: 14px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: 'Segoe UI', 'Arial', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  position: fixed;
+  top: 0; right: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  z-index: 200;
+  transition: transform 0.3s ease;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.sidebar.hidden { transform: translateX(100%); }
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.sidebar-header .logo { font-size: 28px; }
+.sidebar-header h2 { font-size: 16px; font-weight: 700; flex: 1; }
+
+.close-sidebar {
+  background: rgba(255,255,255,0.15);
+  border: none;
+  color: white;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.close-sidebar:hover { background: rgba(255,255,255,0.3); }
+
+.nav-list { list-style: none; padding: 8px 0 80px; }
+
+.nav-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 16px 16px 6px;
+}
+
+.nav-link {
+  display: block;
+  padding: 10px 16px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 14px;
+  border-radius: 8px;
+  margin: 2px 8px;
+  transition: all 0.2s;
+  border-right: 3px solid transparent;
+}
+
+.nav-link:hover {
+  background: var(--card);
+  color: var(--text);
+}
+
+.nav-link.active {
+  background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(67,203,255,0.1));
+  color: var(--primary);
+  border-right-color: var(--primary);
+  font-weight: 600;
+}
+
+.nav-link.completed::after {
+  content: ' ✓';
+  color: var(--success);
+  font-size: 12px;
+}
+
+/* ===== MAIN WRAPPER ===== */
+.main-wrapper {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-right 0.3s;
+}
+
+.main-wrapper.full { margin-right: 0; }
+
+/* ===== TOPBAR ===== */
+.topbar {
+  position: sticky;
+  top: 0;
+  height: var(--topbar-h);
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  z-index: 100;
+}
+
+.menu-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.menu-btn:hover { background: var(--card); border-color: var(--primary); }
+
+.topbar-title {
+  font-weight: 600;
+  font-size: 16px;
+  flex: 1;
+}
+
+.progress-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.progress-bar {
+  width: 120px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: 3px;
+  transition: width 0.5s ease;
+  width: 0%;
+}
+
+/* ===== CONTENT ===== */
+.content {
+  flex: 1;
+  padding: 32px 40px 120px;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: var(--sidebar-w);
+  height: 72px;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+  z-index: 99;
+  transition: right 0.3s;
+}
+
+.bottom-nav.full { right: 0; }
+#bottomNav { right: var(--sidebar-w); transition: right 0.3s; }
+#bottomNav.full { right: 0; }
+
+.btn-primary, .btn-secondary {
+  padding: 10px 24px;
+  border-radius: 10px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  box-shadow: 0 4px 16px rgba(108,99,255,0.4);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(108,99,255,0.5); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.btn-secondary {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--card2); border-color: var(--primary); }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ===== PAGE COMPONENTS ===== */
+.page-hero {
+  text-align: center;
+  padding: 32px 0 48px;
+}
+
+.page-hero .emoji { font-size: 72px; margin-bottom: 16px; display: block; }
+.page-hero h1 { font-size: 36px; font-weight: 800; margin-bottom: 12px; }
+.page-hero .subtitle {
+  font-size: 18px;
+  color: var(--text-muted);
+  max-width: 560px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  transition: border-color 0.2s;
+}
+
+.card:hover { border-color: var(--primary); }
+
+.card h2 { font-size: 20px; margin-bottom: 12px; }
+.card h3 { font-size: 16px; margin-bottom: 8px; color: var(--accent); }
+.card p { color: var(--text-muted); line-height: 1.7; font-size: 15px; }
+.card ul, .card ol { color: var(--text-muted); line-height: 2; font-size: 15px; padding-right: 20px; }
+.card li { margin-bottom: 4px; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.card-mini {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.card-mini:hover {
+  border-color: var(--primary);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(108,99,255,0.2);
+}
+
+.card-mini .icon { font-size: 36px; margin-bottom: 10px; }
+.card-mini h3 { font-size: 15px; margin-bottom: 6px; color: var(--text); }
+.card-mini p { font-size: 13px; color: var(--text-muted); }
+
+/* ===== CODE BLOCKS ===== */
+.code-block {
+  background: #0D1117;
+  border: 1px solid #30363D;
+  border-radius: 10px;
+  padding: 20px;
+  margin: 16px 0;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-x: auto;
+  position: relative;
+}
+
+.code-block .code-label {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  font-size: 11px;
+  color: #7d8590;
+  font-family: sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.code-block code {
+  color: #E6EDF3;
+  white-space: pre;
+}
+
+.code-block .cmd { color: #79C0FF; }
+.code-block .flag { color: #D2A8FF; }
+.code-block .str { color: #A5D6FF; }
+.code-block .comment { color: #8B949E; font-style: italic; }
+.code-block .success { color: #56D364; }
+.code-block .warn { color: #E3B341; }
+
+.copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  background: rgba(108,99,255,0.2);
+  border: 1px solid rgba(108,99,255,0.4);
+  color: var(--primary);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: sans-serif;
+}
+.copy-btn:hover { background: rgba(108,99,255,0.4); }
+.copy-btn.copied { color: var(--success); border-color: var(--success); background: rgba(67,209,122,0.15); }
+
+/* ===== STEPS ===== */
+.steps { counter-reset: step-counter; }
+
+.step {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+  align-items: flex-start;
+}
+
+.step-num {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(108,99,255,0.4);
+}
+
+.step-body { flex: 1; padding-top: 4px; }
+.step-body h3 { font-size: 16px; margin-bottom: 6px; }
+.step-body p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+/* ===== ALERTS ===== */
+.alert {
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  font-size: 14px;
+  line-height: 1.6;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.alert-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+
+.alert-tip { background: rgba(67,203,255,0.1); border-right: 4px solid var(--accent); color: var(--text); }
+.alert-warn { background: rgba(255,209,102,0.1); border-right: 4px solid var(--warning); color: var(--text); }
+.alert-success { background: rgba(67,209,122,0.1); border-right: 4px solid var(--success); color: var(--text); }
+.alert-danger { background: rgba(255,101,132,0.1); border-right: 4px solid var(--secondary); color: var(--text); }
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-beginner { background: rgba(67,209,122,0.2); color: var(--success); }
+.badge-mid { background: rgba(255,209,102,0.2); color: var(--warning); }
+.badge-advanced { background: rgba(255,101,132,0.2); color: var(--secondary); }
+.badge-expert { background: rgba(108,99,255,0.2); color: var(--primary); }
+
+/* ===== AGENT DIAGRAM ===== */
+.agent-diagram {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 20px 0;
+  text-align: center;
+}
+
+.agent-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.agent-node {
+  background: var(--card2);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  min-width: 130px;
+  transition: all 0.3s;
+}
+
+.agent-node.orchestrator {
+  border-color: var(--primary);
+  background: rgba(108,99,255,0.15);
+  box-shadow: 0 0 20px rgba(108,99,255,0.3);
+}
+
+.agent-node.worker {
+  border-color: var(--accent);
+  background: rgba(67,203,255,0.08);
+}
+
+.agent-node.tool {
+  border-color: var(--success);
+  background: rgba(67,209,122,0.08);
+}
+
+.agent-node .node-icon { font-size: 24px; margin-bottom: 6px; }
+.agent-node .node-name { font-size: 13px; font-weight: 700; }
+.agent-node .node-desc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+.arrow-down {
+  text-align: center;
+  font-size: 24px;
+  color: var(--text-muted);
+  margin: 4px 0;
+}
+
+/* ===== QUIZ ===== */
+.quiz-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 20px 0;
+}
+
+.quiz-q { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+
+.quiz-options { display: flex; flex-direction: column; gap: 10px; }
+
+.quiz-opt {
+  padding: 12px 16px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+  text-align: right;
+}
+
+.quiz-opt:hover { border-color: var(--primary); background: rgba(108,99,255,0.1); }
+.quiz-opt.correct { border-color: var(--success); background: rgba(67,209,122,0.15); color: var(--success); }
+.quiz-opt.wrong { border-color: var(--secondary); background: rgba(255,101,132,0.1); color: var(--secondary); }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .sidebar { width: 100%; transform: translateX(100%); }
+  .sidebar.visible { transform: translateX(0); }
+  .main-wrapper { margin-right: 0; }
+  .bottom-nav { right: 0; }
+  .content { padding: 20px 16px 100px; }
+  .topbar { padding: 0 16px; }
+  .card-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-enter { animation: fadeIn 0.4s ease forwards; }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(108,99,255,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(108,99,255,0); }
+}
+
+.pulse { animation: pulse 2s infinite; }
+
+/* ===== TABS ===== */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+
+.tab-btn {
+  padding: 10px 20px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s;
+}
+
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ===== SECTION HEADERS ===== */
+.section-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 32px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+hr.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 28px 0;
+}
+</style>
+  <style>
+    .page { display: none; }
+    .page.active { display: block; }
+    .page.anim { animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="logo">🤖</span>
+    <h2>Claude Code</h2>
+    <button class="close-sidebar" id="closeSidebar">✕</button>
+  </div>
+  <nav>
+    <ul class="nav-list">
+      <li class="nav-section-title">🌱 מתחילים</li>
+      <li><a href="#" data-page="intro"       class="nav-link">מה זה Claude Code?</a></li>
+      <li><a href="#" data-page="install"     class="nav-link">התקנה צעד-אחר-צעד</a></li>
+      <li><a href="#" data-page="first-steps" class="nav-link">הצעדים הראשונים</a></li>
+
+      <li class="nav-section-title">🚀 ביניים</li>
+      <li><a href="#" data-page="commands"    class="nav-link">פקודות שימושיות</a></li>
+      <li><a href="#" data-page="files"       class="nav-link">עבודה עם קבצים</a></li>
+      <li><a href="#" data-page="git"         class="nav-link">Claude Code + Git</a></li>
+
+      <li class="nav-section-title">⚡ מתקדמים</li>
+      <li><a href="#" data-page="hooks"       class="nav-link">Hooks — אוטומציה</a></li>
+      <li><a href="#" data-page="mcp"         class="nav-link">MCP Servers</a></li>
+      <li><a href="#" data-page="settings"    class="nav-link">הגדרות מתקדמות</a></li>
+
+      <li class="nav-section-title">🤝 צוות סוכנים</li>
+      <li><a href="#" data-page="agents-intro"    class="nav-link">מה זה צוות סוכנים?</a></li>
+      <li><a href="#" data-page="agents-build"    class="nav-link">בניית צוות סוכנים</a></li>
+      <li><a href="#" data-page="agents-auto"     class="nav-link">אוטומציה מלאה</a></li>
+      <li><a href="#" data-page="agents-examples" class="nav-link">דוגמאות מעשיות</a></li>
+
+      <li class="nav-section-title">🏆 מומחים</li>
+      <li><a href="#" data-page="sdk"         class="nav-link">Agent SDK</a></li>
+      <li><a href="#" data-page="tips"        class="nav-link">טיפים ממומחים</a></li>
+    </ul>
+  </nav>
+</aside>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn">☰</button>
+    <div class="topbar-title" id="topbarTitle">ברוכים הבאים</div>
+    <div class="progress-area">
+      <span id="progressText">0 / 15 שיעורים</span>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <!-- ════════ PAGE 1: INTRO ════════ -->
+    <div class="page active" data-id="intro" data-title="מה זה Claude Code?">
+      <div class="page-hero">
+        <span class="emoji">🤖</span>
+        <h1>ברוכים הבאים ל<span class="gradient-text">Claude Code</span></h1>
+        <p class="subtitle">הדרכה מלאה מאפס עד מומחה — בשפה פשוטה, צעד אחר צעד</p>
+      </div>
+
+      <div class="card-grid">
+        <div class="card-mini"><div class="icon">💬</div><h3>מה זה Claude Code?</h3><p>עוזר AI שיושב בטרמינל שלך ועוזר לך לכתוב קוד</p></div>
+        <div class="card-mini"><div class="icon">⚡</div><h3>למה זה מגניב?</h3><p>קורא קבצים, כותב קוד, מריץ פקודות — הכל בשבילך</p></div>
+        <div class="card-mini"><div class="icon">🤝</div><h3>צוות סוכנים</h3><p>בנה צוות רובוטים שיעשו עבודה אוטומטית בשבילך</p></div>
+      </div>
+
+      <div class="card">
+        <h2>🍕 דוגמה פשוטה — כמו שעוזר אישי עובד</h2>
+        <p>תחשוב על Claude Code כמו עוזר אישי חכם שיושב לצידך:</p><br>
+        <ul>
+          <li>🗣️ <strong>אומר לו</strong> מה אתה רוצה — בעברית, באנגלית, איך שנוח לך</li>
+          <li>👀 <strong>קורא</strong> את כל הקבצים בפרויקט שלך ומבין את ההקשר</li>
+          <li>✍️ <strong>כותב</strong> קוד, מתקן באגים, מסביר שגיאות בשפה פשוטה</li>
+          <li>🖥️ <strong>מריץ</strong> פקודות בטרמינל בשבילך ומדווח על התוצאות</li>
+          <li>📁 <strong>יוצר ומוחק</strong> קבצים לפי הצורך</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>🗺️ מה נלמד בפורטל הזה?</h2>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><h3>🌱 מתחילים — התקנה ושיחה ראשונה</h3><p>נתקין הכל ונתחיל לדבר עם Claude Code</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><h3>🚀 ביניים — פקודות, קבצים ו-Git</h3><p>נלמד פקודות שימושיות ואיך לעבוד עם גיט</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><h3>⚡ מתקדמים — Hooks ו-MCP</h3><p>נגרום ל-Claude לבצע פעולות אוטומטיות</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><h3>🤝 צוות סוכנים — האוטומציה האמיתית</h3><p>נבנה צוות AI שעובד בשבילנו 24/7</p></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-body"><h3>🏆 מומחים — Agent SDK</h3><p>נבנה אפליקציות שלמות עם Claude כמנוע</p></div></div>
+        </div>
+      </div>
+
+      <div class="alert alert-tip">
+        <span class="alert-icon">💡</span>
+        <div><strong>טיפ:</strong> כל שיעור מסמן עצמו כהושלם כשעוברים הלאה. אפשר לחזור לכל שיעור בכל זמן!</div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 2: INSTALL ════════ -->
+    <div class="page" data-id="install" data-title="התקנה צעד-אחר-צעד">
+      <div class="page-hero">
+        <span class="emoji">📦</span>
+        <h1>התקנה <span class="gradient-text">צעד אחר צעד</span></h1>
+        <p class="subtitle">נתקין הכל מאפס — לא צריך ניסיון קודם!</p>
+      </div>
+
+      <div class="alert alert-warn">
+        <span class="alert-icon">⚠️</span>
+        <div><strong>מה צריך:</strong> מחשב עם אינטרנט + חשבון ב-Anthropic (ניצור בשלב 2)</div>
+      </div>
+
+      <div class="card">
+        <h2>שלב 1 — התקנת Node.js</h2>
+        <p>Claude Code בנוי על Node.js. אם יש לך כבר — דלג לשלב 2.</p>
+        <div class="tabs-wrapper">
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(this,'i-mac')">🍎 Mac</button>
+            <button class="tab-btn" onclick="switchTab(this,'i-win')">🪟 Windows</button>
+            <button class="tab-btn" onclick="switchTab(this,'i-linux')">🐧 Linux</button>
+          </div>
+          <div id="i-mac" class="tab-content active">
+            <div class="code-block">
+              <span class="code-label">Terminal</span>
+              <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+              <code><span class="comment"># אפשר להוריד מ-nodejs.org
+# או להתקין עם Homebrew (מומלץ):</span>
+brew install node
+
+<span class="comment"># בדוק שעובד:</span>
+node --version
+<span class="success">v20.x.x  ✓</span></code>
+            </div>
+          </div>
+          <div id="i-win" class="tab-content">
+            <div class="code-block">
+              <span class="code-label">הוראות</span>
+              <code><span class="comment"># 1. כנס לאתר: https://nodejs.org
+# 2. לחץ על כפתור "LTS" הירוק
+# 3. הורד והתקן
+# 4. פתח PowerShell ובדוק:</span>
+node --version
+<span class="success">v20.x.x  ✓</span></code>
+            </div>
+          </div>
+          <div id="i-linux" class="tab-content">
+            <div class="code-block">
+              <span class="code-label">Terminal</span>
+              <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+              <code><span class="comment"># Ubuntu/Debian:</span>
+sudo apt update && sudo apt install nodejs npm
+
+<span class="comment"># בדוק:</span>
+node --version
+<span class="success">v20.x.x  ✓</span></code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>שלב 2 — קבלת מפתח API מ-Anthropic</h2>
+        <p>המפתח הוא כמו "סיסמה" שמאפשרת ל-Claude Code לתקשר עם השרתים של Anthropic.</p><br>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><h3>פתח דפדפן וכנס ל-console.anthropic.com</h3><p>צור חשבון חינמי — צריך אימייל וסיסמה</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><h3>לחץ "API Keys" בתפריט השמאלי</h3><p>תראה עמוד עם רשימת מפתחות (ריקה בהתחלה)</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><h3>לחץ "Create Key" ותן לו שם</h3><p>לדוגמה: "my-claude-key"</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><h3>שמור את המפתח מיד!</h3><p>נראה כך: <code style="background:#0D1117;padding:2px 8px;border-radius:4px;font-size:12px">sk-ant-api03-XXXX...</code> — הוא מוצג פעם אחת בלבד!</p></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-body"><h3>טען קרדיטים (אם צריך)</h3><p>קנה קרדיטים ב-"Billing" — $5 זה המון לניסיון ראשוני</p></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>שלב 3 — התקנת Claude Code</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code><span class="comment"># התקן Claude Code גלובלית:</span>
+npm install -g @anthropic-ai/claude-code
+
+<span class="comment"># הגדר את מפתח ה-API (החלף עם המפתח שלך):</span>
+export ANTHROPIC_API_KEY="sk-ant-api03-..."
+
+<span class="comment"># כדי שזה ישמר לתמיד, הוסף לקובץ ~/.zshrc (Mac) או ~/.bashrc (Linux):</span>
+echo 'export ANTHROPIC_API_KEY="sk-ant-api03-..."' >> ~/.zshrc
+source ~/.zshrc
+
+<span class="comment"># בדוק שהתקנה הצליחה:</span>
+claude --version
+<span class="success">Claude Code 1.x.x  ✓</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>שלב 4 — הפעלה ראשונה! 🎉</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code><span class="comment"># היכנס לתיקיית פרויקט (או צור חדשה):</span>
+mkdir my-first-project
+cd my-first-project
+
+<span class="comment"># פתח Claude Code:</span>
+claude
+
+<span class="success">✓ Connected to Anthropic API
+Human: _  ← כאן אתה כותב!</span></code>
+        </div>
+        <div class="alert alert-success" style="margin-top:16px">
+          <span class="alert-icon">🎉</span>
+          <div>כל הכבוד! Claude Code מותקן ועובד. בשיעור הבא נלמד איך לדבר איתו.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 3: FIRST STEPS ════════ -->
+    <div class="page" data-id="first-steps" data-title="הצעדים הראשונים">
+      <div class="page-hero">
+        <span class="emoji">👶</span>
+        <h1>הצעדים <span class="gradient-text">הראשונים</span></h1>
+        <p class="subtitle">בואו נדבר עם Claude Code לראשונה!</p>
+      </div>
+
+      <div class="card">
+        <h2>💬 איך מדברים עם Claude Code?</h2>
+        <p>פשוט מאוד — כותבים בשפה רגילה! הוא מבין עברית, אנגלית, ערבית — כל שפה.</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">דוגמאות שאלות ראשונות</span>
+          <code>Human: <span class="str">מה יש בתיקייה הזאת?</span>
+Human: <span class="str">צור לי קובץ hello.py שמדפיס שלום עולם</span>
+Human: <span class="str">הסבר לי מה עושה הקוד בקובץ app.js</span>
+Human: <span class="str">יש לי שגיאה: TypeError: undefined — עזור לי</span>
+Human: <span class="str">כתוב לי פונקציה שממיינת רשימה לפי האלפבית</span>
+Human: <span class="str">מה ההבדל בין let ו-const ב-JavaScript?</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⌨️ מקשים שימושיים בתוך הצ'אט</h2>
+        <div class="code-block">
+          <span class="code-label">קיצורים</span>
+          <code>Enter           <span class="comment"># שלח הודעה</span>
+Shift+Enter     <span class="comment"># שורה חדשה בלי לשלוח</span>
+↑ / ↓           <span class="comment"># ניווט בהיסטוריית הפקודות</span>
+Ctrl+C          <span class="comment"># עצור תגובה באמצע</span>
+Ctrl+L          <span class="comment"># נקה מסך</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎮 פקודות Slash — הכוח הסודי</h2>
+        <p>הקלד <strong>/</strong> בתחילת הודעה כדי להשתמש בפקודות מיוחדות:</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">פקודות חשובות</span>
+          <code>/help        <span class="comment"># הצג רשימת פקודות</span>
+/init        <span class="comment"># ← התחל כאן! אתחל פרויקט חדש</span>
+/clear       <span class="comment"># נקה שיחה (מתחיל מחדש)</span>
+/compact     <span class="comment"># דחוס שיחה ארוכה — חסוך כסף!</span>
+/cost        <span class="comment"># כמה עולה השיחה הנוכחית?</span>
+/model       <span class="comment"># שנה מודל AI</span>
+/exit        <span class="comment"># יצא מ-Claude Code</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🚀 תרגיל ראשון — /init</h2>
+        <p>הפקודה <strong>/init</strong> גורמת ל-Claude לסרוק את הפרויקט שלך וליצור קובץ <code style="background:#0D1117;padding:2px 6px;border-radius:4px">CLAUDE.md</code> עם הוראות קבועות.</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>cd my-project
+claude
+
+# בתוך Claude Code הקלד:
+/init</code>
+        </div>
+        <div class="alert alert-tip" style="margin-top:14px">
+          <span class="alert-icon">💡</span>
+          <div>Claude יסרוק את הפרויקט ויצור קובץ <strong>CLAUDE.md</strong> — קרא אותו!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 4: COMMANDS ════════ -->
+    <div class="page" data-id="commands" data-title="פקודות שימושיות">
+      <div class="page-hero">
+        <span class="emoji">⌨️</span>
+        <h1>פקודות <span class="gradient-text">שימושיות</span></h1>
+        <p class="subtitle">הפקודות שתשתמש בהן כל יום</p>
+      </div>
+
+      <div class="card">
+        <h2>🖥️ הרצת Claude Code ממסוף</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>claude                        <span class="comment"># מצב אינטראקטיבי (צ'אט)</span>
+claude "תאר את הפרויקט שלי"   <span class="comment"># שאלה אחת ויציאה</span>
+claude --help                 <span class="comment"># עזרה</span>
+claude --version              <span class="comment"># גרסה</span>
+claude --model claude-opus-4  <span class="comment"># בחר מודל ספציפי</span>
+claude --continue             <span class="comment"># המשך שיחה אחרונה</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 מצבי עבודה שונים</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code><span class="comment"># הזן קובץ כהקשר:</span>
+claude --file src/app.js "הסבר לי את הפונקציה הזאת"
+
+<span class="comment"># עיבוד pipe (שימושי בסקריפטים):</span>
+cat error.log | claude "מה הבעיה כאן?"
+
+<span class="comment"># שמור פלט לקובץ:</span>
+claude "כתוב README לפרויקט שלי" > README.md
+
+<span class="comment"># מצב דיבאג — מראה מה קורה מאחורי הקלעים:</span>
+claude --debug</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎯 פקודות Slash הכי שימושיות</h2>
+        <div class="code-block">
+          <span class="code-label">בתוך הצ'אט</span>
+          <code>/init                   <span class="comment"># אתחל פרויקט וצור CLAUDE.md</span>
+/clear                  <span class="comment"># נקה שיחה (חובה אחרי פרויקט ארוך!)</span>
+/compact                <span class="comment"># דחוס שיחה — שמור על context</span>
+/cost                   <span class="comment"># עלות השיחה הנוכחית</span>
+/model                  <span class="comment"># רשימת מודלים זמינים</span>
+/model claude-sonnet-4  <span class="comment"># עבור למודל ספציפי</span>
+/status                 <span class="comment"># סטטוס החיבור</span>
+/exit                   <span class="comment"># יצא</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💡 טיפים לשיחה יעילה</h2>
+        <ul>
+          <li>🎯 <strong>היה ספציפי:</strong> "תקן את הבאג בשורה 42 בקובץ server.js" עדיף על "תקן את הקוד"</li>
+          <li>📝 <strong>תן הקשר:</strong> "אני עובד עם React ו-TypeScript, יש לי שגיאה..."</li>
+          <li>🔄 <strong>השתמש ב-/clear</strong> כשמתחיל נושא חדש — Claude יעבוד מהר יותר</li>
+          <li>💰 <strong>השתמש ב-/compact</strong> כשהשיחה ארוכה — חוסך כסף ושומר על context</li>
+          <li>📄 <strong>קובץ CLAUDE.md:</strong> כתוב בו הוראות קבועות שחוזרות — Claude יקרא אותן אוטומטית</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 5: FILES ════════ -->
+    <div class="page" data-id="files" data-title="עבודה עם קבצים">
+      <div class="page-hero">
+        <span class="emoji">📁</span>
+        <h1>עבודה עם <span class="gradient-text">קבצים</span></h1>
+        <p class="subtitle">Claude Code יכול לקרוא, לכתוב וליצור קבצים בשבילך</p>
+      </div>
+
+      <div class="card">
+        <h2>📖 קריאת קבצים</h2>
+        <p>Claude Code קורא אוטומטית את הקבצים בפרויקט שלך כשצריך. אבל אפשר גם לבקש ספציפית:</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">דוגמאות</span>
+          <code>Human: <span class="str">תקרא את הקובץ src/App.tsx ותסביר לי מה הוא עושה</span>
+Human: <span class="str">בדוק את כל הקבצים בתיקיית api/ ותגיד לי אם יש בעיות</span>
+Human: <span class="str">השווה בין utils.js ל-helpers.js</span>
+Human: <span class="str">חפש בכל הקבצים שימוש ב-console.log ותסיר אותם</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>✏️ יצירה ועריכה של קבצים</h2>
+        <div class="code-block">
+          <span class="code-label">דוגמאות</span>
+          <code>Human: <span class="str">צור קובץ config.json עם הגדרות בסיסיות לאפליקציית Node</span>
+Human: <span class="str">הוסף לקובץ App.css עיצוב ל-dark mode</span>
+Human: <span class="str">צור תיקיית components/ עם קומפוננטות Header, Footer, Sidebar</span>
+Human: <span class="str">שנה את כל ה-var ל-const ו-let בקובץ legacy.js</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔍 חיפוש בקבצים</h2>
+        <div class="code-block">
+          <span class="code-label">דוגמאות</span>
+          <code>Human: <span class="str">מצא את כל הפונקציות שמשתמשות ב-database בפרויקט</span>
+Human: <span class="str">איפה מוגדרת הפונקציה handleLogin?</span>
+Human: <span class="str">הצג לי את כל ה-TODO comments שיש בקוד</span>
+Human: <span class="str">חפש שימוש ב-API key בכל הקבצים — האם הוא חשוף?</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 קובץ CLAUDE.md — ההגדרות הקבועות שלך</h2>
+        <p>זה קובץ מיוחד שClaude קורא אוטומטית בכל שיחה. כתוב בו מה שחשוב לדעת על הפרויקט:</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">CLAUDE.md — דוגמה</span>
+          <code><span class="comment"># מה זה הפרויקט</span>
+זוהי אפליקציית React + Node.js לניהול משימות.
+
+<span class="comment"># חשוב לדעת</span>
+- השתמש תמיד ב-TypeScript
+- כל קומפוננטה בקובץ נפרד בתיקיית src/components
+- הרץ tests לפני כל commit
+
+<span class="comment"># פקודות שימושיות</span>
+- npm run dev    # הפעל שרת פיתוח
+- npm test       # הרץ בדיקות
+- npm run build  # בנה לייצור</code>
+        </div>
+        <div class="alert alert-tip" style="margin-top:14px">
+          <span class="alert-icon">💡</span>
+          <div>Claude יקרא את CLAUDE.md אוטומטית בכל שיחה — אין צורך לספר לו שוב ושוב על הפרויקט!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 6: GIT ════════ -->
+    <div class="page" data-id="git" data-title="Claude Code + Git">
+      <div class="page-hero">
+        <span class="emoji">🌿</span>
+        <h1>Claude Code + <span class="gradient-text">Git</span></h1>
+        <p class="subtitle">Claude עוזר לך עם כל פעולות ה-Git — בלי לזכור פקודות!</p>
+      </div>
+
+      <div class="card">
+        <h2>🚀 פעולות Git בשפה טבעית</h2>
+        <div class="code-block">
+          <span class="code-label">דוגמאות — מדבר בעברית</span>
+          <code>Human: <span class="str">תעשה commit לשינויים שעשיתי עם הודעה מתאימה</span>
+Human: <span class="str">מה השינויים שעשיתי מאז ה-commit האחרון?</span>
+Human: <span class="str">צור branch חדש בשם feature/login</span>
+Human: <span class="str">דחוף את הקוד ל-GitHub</span>
+Human: <span class="str">תראה לי את ה-git log בצורה נוחה</span>
+Human: <span class="str">יש לי conflict ב-merge — עזור לי לפתור</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔄 תהליך עבודה מומלץ</h2>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><h3>התחל feature חדש</h3><p>"צור branch חדש בשם feature/add-search"</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><h3>כתוב קוד עם Claude</h3><p>"הוסף פונקציית חיפוש לקומפוננטה SearchBar"</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><h3>בדוק את השינויים</h3><p>"הצג לי את כל השינויים שעשיתי"</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><h3>Commit ו-Push</h3><p>"תעשה commit עם הודעה מתאימה ודחוף ל-GitHub"</p></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-body"><h3>צור Pull Request</h3><p>"צור PR ל-main עם תיאור של מה שעשיתי"</p></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💡 טיפ מנצח — תן לClaude לכתוב הודעות commit</h2>
+        <div class="code-block">
+          <span class="code-label">דוגמה</span>
+          <code>Human: <span class="str">תראה לי מה שיניתי ואז תכתוב הודעת commit מקצועית</span>
+
+<span class="comment"># Claude יריץ: git diff ויכתוב הודעה כמו:
+# "feat: add user authentication with JWT tokens
+#
+# - Implement login/logout endpoints
+# - Add JWT middleware for protected routes
+# - Include refresh token support"</span></code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 7: HOOKS ════════ -->
+    <div class="page" data-id="hooks" data-title="Hooks — אוטומציה">
+      <div class="page-hero">
+        <span class="emoji">🪝</span>
+        <h1>Hooks — <span class="gradient-text">אוטומציה</span></h1>
+        <p class="subtitle">גרום ל-Claude לבצע פעולות אוטומטיות — לפני ואחרי כל פעולה!</p>
+      </div>
+
+      <div class="card">
+        <h2>🤔 מה זה Hooks?</h2>
+        <p>Hooks הם סקריפטים שרצים <strong>אוטומטית</strong> כשClaude מבצע פעולות מסוימות.</p>
+        <br>
+        <p>דוגמה: <em>"כל פעם שClaude מריץ קוד — הרץ תחילה את הבדיקות האוטומטיות"</em></p>
+        <br>
+        <div class="card-grid" style="margin-top:8px">
+          <div class="card-mini"><div class="icon">🔔</div><h3>PreToolUse</h3><p>לפני שClaude מבצע פעולה</p></div>
+          <div class="card-mini"><div class="icon">✅</div><h3>PostToolUse</h3><p>אחרי שClaude מבצע פעולה</p></div>
+          <div class="card-mini"><div class="icon">🏁</div><h3>Stop</h3><p>כשClaude מסיים את תשובתו</p></div>
+          <div class="card-mini"><div class="icon">🚀</div><h3>SessionStart</h3><p>כשפותחים שיחה חדשה</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ הגדרת Hook — דוגמה מעשית</h2>
+        <p>Hooks מוגדרים בקובץ <code style="background:#0D1117;padding:2px 6px;border-radius:4px">~/.claude/settings.json</code>:</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">settings.json</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Claude הריץ פקודה: $CLAUDE_TOOL_INPUT'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "notify-send 'Claude סיים את העבודה!'"
+          }
+        ]
+      }
+    ]
+  }
+}</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🛡️ Hook שמוסיף אבטחה</h2>
+        <p>דוגמה: Hook שמונע מClaude למחוק קבצים חשובים:</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">settings.json</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            <span class="comment">// בלוק פקודות מסוכנות</span>
+            "command": "if echo \"$CLAUDE_TOOL_INPUT\" | grep -q 'rm -rf'; then echo 'BLOCKED: פקודה מסוכנת!'; exit 1; fi"
+          }
+        ]
+      }
+    ]
+  }
+}</code>
+        </div>
+      </div>
+
+      <div class="alert alert-tip">
+        <span class="alert-icon">💡</span>
+        <div><strong>קיצור דרך:</strong> השתמש ב-<code style="background:#0D1117;padding:2px 6px;border-radius:4px">/settings hooks</code> בתוך Claude לניהול Hooks בממשק גרפי!</div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 8: MCP ════════ -->
+    <div class="page" data-id="mcp" data-title="MCP Servers">
+      <div class="page-hero">
+        <span class="emoji">🔌</span>
+        <h1><span class="gradient-text">MCP Servers</span></h1>
+        <p class="subtitle">חבר את Claude לכלים חיצוניים — דטאבייס, API, Slack ועוד!</p>
+      </div>
+
+      <div class="card">
+        <h2>🤔 מה זה MCP?</h2>
+        <p><strong>Model Context Protocol</strong> הוא תקן שמאפשר לClaude להתחבר לכלים חיצוניים.</p>
+        <br>
+        <p>דוגמאות לחיבורים אפשריים:</p>
+        <div class="card-grid" style="margin-top:8px">
+          <div class="card-mini"><div class="icon">🗄️</div><h3>דטאבייס</h3><p>PostgreSQL, MySQL, MongoDB</p></div>
+          <div class="card-mini"><div class="icon">📁</div><h3>Google Drive</h3><p>קרא וכתוב מסמכים</p></div>
+          <div class="card-mini"><div class="icon">💬</div><h3>Slack</h3><p>שלח הודעות, קרא ערוצים</p></div>
+          <div class="card-mini"><div class="icon">🐙</div><h3>GitHub</h3><p>Issues, PRs, קוד</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🚀 חיבור MCP ראשון — Filesystem</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code><span class="comment"># התקן MCP server לגישה לקבצים:</span>
+claude mcp add filesystem npx @modelcontextprotocol/server-filesystem /path/to/dir
+
+<span class="comment"># או הוסף ידנית ל-settings.json:</span>
+claude mcp add github npx @modelcontextprotocol/server-github
+
+<span class="comment"># הצג את כל ה-MCP servers המחוברים:</span>
+claude mcp list</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🗄️ חיבור לדטאבייס</h2>
+        <div class="code-block">
+          <span class="code-label">settings.json</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>{
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-postgres"],
+      "env": {
+        "POSTGRES_URL": "postgresql://user:pass@localhost/mydb"
+      }
+    }
+  }
+}</code>
+        </div>
+        <p style="color:var(--text-muted);margin-top:14px;font-size:14px">עכשיו תוכל לשאול: <em>"הצג לי את 10 המשתמשים האחרונים שנרשמו"</em> — ו-Claude יריץ SQL בשבילך!</p>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 9: SETTINGS ════════ -->
+    <div class="page" data-id="settings" data-title="הגדרות מתקדמות">
+      <div class="page-hero">
+        <span class="emoji">⚙️</span>
+        <h1>הגדרות <span class="gradient-text">מתקדמות</span></h1>
+        <p class="subtitle">התאם את Claude Code לצרכים שלך</p>
+      </div>
+
+      <div class="card">
+        <h2>📄 קבצי הגדרות</h2>
+        <div class="code-block">
+          <span class="code-label">מיקומים</span>
+          <code>~/.claude/settings.json          <span class="comment"># הגדרות גלובליות (כל הפרויקטים)</span>
+.claude/settings.json            <span class="comment"># הגדרות לפרויקט ספציפי</span>
+.claude/settings.local.json      <span class="comment"># הגדרות אישיות (לא ב-git)</span>
+CLAUDE.md                        <span class="comment"># הוראות לClaude (ב-root הפרויקט)</span></code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔐 הגדרות הרשאות</h2>
+        <p>Control מה שClaude מורשה לעשות:</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">settings.json</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(git *)",
+      "Read(*)",
+      "Write(src/**)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(sudo *)"
+    ]
+  }
+}</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎨 הגדרות כלליות</h2>
+        <div class="code-block">
+          <span class="code-label">settings.json</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>{
+  "model": "claude-sonnet-4-5",
+  "theme": "dark",
+  "autoUpdates": true,
+  "verbose": false,
+  "env": {
+    "MY_VAR": "value"
+  }
+}</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 10: AGENTS INTRO ════════ -->
+    <div class="page" data-id="agents-intro" data-title="מה זה צוות סוכנים?">
+      <div class="page-hero">
+        <span class="emoji">🤝</span>
+        <h1>מה זה <span class="gradient-text">צוות סוכנים</span>?</h1>
+        <p class="subtitle">במקום סוכן אחד — צוות שלם שעובד במקביל!</p>
+      </div>
+
+      <div class="card">
+        <h2>🏗️ ההבדל בין סוכן אחד לצוות</h2>
+        <div class="card-grid">
+          <div class="card-mini" style="border-color:var(--text-muted)">
+            <div class="icon">🤖</div>
+            <h3>סוכן יחיד</h3>
+            <p>עושה דברים אחד אחד. כמו עובד שעושה הכל לבד.</p>
+          </div>
+          <div class="card-mini" style="border-color:var(--primary)">
+            <div class="icon">🤝</div>
+            <h3>צוות סוכנים</h3>
+            <p>כל אחד מתמחה. עובדים במקביל. מהיר פי 10!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎭 מבנה צוות סוכנים</h2>
+        <div class="agent-diagram">
+          <div class="agent-row">
+            <div class="agent-node orchestrator">
+              <div class="node-icon">🧠</div>
+              <div class="node-name">Orchestrator</div>
+              <div class="node-desc">המנהל — מחלק משימות</div>
+            </div>
+          </div>
+          <div class="arrow-down">↓ ↓ ↓</div>
+          <div class="agent-row">
+            <div class="agent-node worker">
+              <div class="node-icon">💻</div>
+              <div class="node-name">Coder Agent</div>
+              <div class="node-desc">כותב קוד</div>
+            </div>
+            <div class="agent-node worker">
+              <div class="node-icon">🧪</div>
+              <div class="node-name">Tester Agent</div>
+              <div class="node-desc">בודק ומריץ tests</div>
+            </div>
+            <div class="agent-node worker">
+              <div class="node-icon">📝</div>
+              <div class="node-name">Docs Agent</div>
+              <div class="node-desc">כותב תיעוד</div>
+            </div>
+          </div>
+          <div class="arrow-down">↓</div>
+          <div class="agent-row">
+            <div class="agent-node tool">
+              <div class="node-icon">🔧</div>
+              <div class="node-name">כלים</div>
+              <div class="node-desc">Git, Terminal, Files, API</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🌟 דוגמה מהחיים</h2>
+        <p>תגיד: <strong>"בנה לי אפליקציית todo list"</strong></p>
+        <br>
+        <p>הצוות עובד במקביל:</p>
+        <div class="steps" style="margin-top:12px">
+          <div class="step"><div class="step-num">🧠</div><div class="step-body"><h3>Orchestrator מחלק עבודה</h3><p>מבין מה צריך ושולח משימות לכל סוכן</p></div></div>
+          <div class="step"><div class="step-num">💻</div><div class="step-body"><h3>Coder כותב את הקוד</h3><p>React components, API routes, database schema</p></div></div>
+          <div class="step"><div class="step-num">🧪</div><div class="step-body"><h3>Tester כותב ומריץ tests</h3><p>Unit tests, integration tests, E2E</p></div></div>
+          <div class="step"><div class="step-num">📝</div><div class="step-body"><h3>Docs כותב תיעוד</h3><p>README, API docs, comments בקוד</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 11: AGENTS BUILD ════════ -->
+    <div class="page" data-id="agents-build" data-title="בניית צוות סוכנים">
+      <div class="page-hero">
+        <span class="emoji">🔨</span>
+        <h1>בניית <span class="gradient-text">צוות סוכנים</span></h1>
+        <p class="subtitle">נבנה את הצוות שלנו צעד אחר צעד</p>
+      </div>
+
+      <div class="card">
+        <h2>🧠 שיטה 1 — הכל בתוך Claude Code</h2>
+        <p>הדרך הפשוטה ביותר: Claude מפעיל סוכנים משלו!</p>
+        <div class="code-block" style="margin-top:14px">
+          <span class="code-label">בתוך הצ'אט — מדבר בעברית</span>
+          <code>Human: <span class="str">השתמש ב-subagents: שלח סוכן אחד לכתוב tests לכל הפונקציות, ובמקביל סוכן שני שיכתוב תיעוד. אחרי שגמרו — תלכד הכל.</span>
+
+<span class="comment"># Claude יפעיל את ה-Agent tool אוטומטית:
+# - Agent 1: writes tests for all functions
+# - Agent 2: writes documentation
+# - Both run in parallel
+# - Results are merged</span></code>
+        </div>
+        <div class="alert alert-tip" style="margin-top:14px">
+          <span class="alert-icon">💡</span>
+          <div>Claude Code תומך ב-subagents מובנה! פשוט תגיד לו "השתמש ב-agents" ויעשה את זה.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚡ שיטה 2 — הרצה במקביל עם claude -p</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal — Bash Script</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>#!/bin/bash
+<span class="comment"># הפעל 3 סוכנים במקביל!</span>
+
+claude -p "כתוב unit tests לקובץ api.js" &gt; tests.md &amp;
+claude -p "כתוב תיעוד ל-API" &gt; docs.md &amp;
+claude -p "בדוק security בקוד ודווח" &gt; security.md &amp;
+
+<span class="comment"># המתן לכולם לסיים</span>
+wait
+
+echo "כל הסוכנים סיימו!"
+cat tests.md docs.md security.md</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🐍 שיטה 3 — Python עם Anthropic SDK</h2>
+        <div class="code-block">
+          <span class="code-label">agents_team.py</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>import anthropic
+import asyncio
+
+client = anthropic.Anthropic()
+
+async def agent(name, task):
+    """סוכן שמבצע משימה"""
+    response = client.messages.create(
+        model="claude-sonnet-4-5",
+        max_tokens=2000,
+        messages=[{"role": "user", "content": task}]
+    )
+    result = response.content[0].text
+    print(f"✓ {name} סיים")
+    return result
+
+async def run_team():
+    <span class="comment">"""הפעל צוות סוכנים במקביל"""</span>
+    tasks = [
+        agent("Coder",    "כתוב פונקציית מיון מהירה ב-Python"),
+        agent("Tester",   "כתוב 5 tests ל-sorting function"),
+        agent("Reviewer", "מה נקודות חולשה אפשריות בפונקציית מיון?"),
+    ]
+    results = await asyncio.gather(*tasks)
+    return dict(zip(["code", "tests", "review"], results))
+
+results = asyncio.run(run_team())
+print("=== קוד ===", results["code"][:200])</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 12: AGENTS AUTO ════════ -->
+    <div class="page" data-id="agents-auto" data-title="אוטומציה מלאה">
+      <div class="page-hero">
+        <span class="emoji">🤖</span>
+        <h1>אוטומציה <span class="gradient-text">מלאה</span></h1>
+        <p class="subtitle">הצוות עובד בשבילך — בלי שתצטרך לעשות כלום!</p>
+      </div>
+
+      <div class="card">
+        <h2>🚀 מה זאת אומרת "אוטומציה מלאה"?</h2>
+        <p>הצוות מתחיל לפעול <strong>לבד</strong>, בלי שתצטרך לכתוב להם להתחיל. זה קורה ע"י:</p>
+        <br>
+        <div class="card-grid">
+          <div class="card-mini"><div class="icon">⏰</div><h3>Cron Jobs</h3><p>הצוות רץ כל שעה / יום / שבוע</p></div>
+          <div class="card-mini"><div class="icon">🔔</div><h3>Webhooks</h3><p>מופעל כשמשהו קורה (push לGit, issue חדש)</p></div>
+          <div class="card-mini"><div class="icon">📁</div><h3>File Watcher</h3><p>מופעל כשקובץ משתנה</p></div>
+          <div class="card-mini"><div class="icon">🖥️</div><h3>CI/CD</h3><p>רץ אוטומטית ב-GitHub Actions</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⏰ דוגמה — Code Review אוטומטי כל לילה</h2>
+        <div class="code-block">
+          <span class="code-label">crontab -e</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code><span class="comment"># כל יום בחצות — בצע review לכל הקוד שנכתב היום</span>
+0 0 * * * cd /my-project &amp;&amp; claude -p "בצע code review לכל השינויים של היום ב-git. כתוב דוח ב-review_$(date +\%Y\%m\%d).md" &gt;&gt; /var/log/claude-review.log 2&gt;&amp;1</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔔 דוגמה — GitHub Actions אוטומטי</h2>
+        <div class="code-block">
+          <span class="code-label">.github/workflows/claude-review.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Run Claude Review
+        run: |
+          git diff origin/main...HEAD &gt; changes.diff
+          claude -p "בצע code review לקובץ changes.diff. התייחס ל: ביצועים, אבטחה, קריאות, ו-best practices. כתוב ב-Markdown." &gt; review.md
+
+      - name: Post Review as Comment
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const review = require('fs').readFileSync('review.md', 'utf8');
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '## 🤖 Claude Code Review\n\n' + review
+            });</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📁 דוגמה — File Watcher שמתקן bugs אוטומטית</h2>
+        <div class="code-block">
+          <span class="code-label">watcher.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>#!/bin/bash
+<span class="comment"># עקוב אחרי שינויים בתיקיית src/
+# וכשמשתנה קובץ — הרץ tests ואם נכשל — תקן!</span>
+
+inotifywait -m -e modify src/ |
+while read path event file; do
+  echo "📁 שינוי: $file"
+
+  if ! npm test -- --watchAll=false 2&gt;/dev/null; then
+    echo "❌ Tests נכשלו — Claude מתקן..."
+    claude -p "Tests נכשלו בקובץ $path$file. בדוק את הקוד ותקן את הבאג אוטומטית."
+    echo "✅ Claude תיקן!"
+  fi
+done</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 13: AGENTS EXAMPLES ════════ -->
+    <div class="page" data-id="agents-examples" data-title="דוגמאות מעשיות">
+      <div class="page-hero">
+        <span class="emoji">💡</span>
+        <h1>דוגמאות <span class="gradient-text">מעשיות</span></h1>
+        <p class="subtitle">צוותי סוכנים לבעיות אמיתיות</p>
+      </div>
+
+      <div class="card">
+        <h2>🏗️ צוות 1 — פיתוח Feature שלם</h2>
+        <div class="code-block">
+          <span class="code-label">feature_team.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>#!/bin/bash
+FEATURE="$1"  <span class="comment"># למשל: "user authentication"</span>
+
+echo "🚀 הצוות עובד על: $FEATURE"
+
+<span class="comment"># שלב 1: תכנון (סוכן אחד)</span>
+PLAN=$(claude -p "תכנן feature: $FEATURE. תן רשימת קבצים ליצור ופונקציות לכתוב.")
+
+<span class="comment"># שלב 2: מקבילי — קוד + tests + docs</span>
+claude -p "על בסיס התכנון הזה: $PLAN — כתוב את הקוד" &gt; code.md &amp;
+claude -p "על בסיס התכנון הזה: $PLAN — כתוב tests מקיפים" &gt; tests.md &amp;
+claude -p "על בסיס התכנון הזה: $PLAN — כתוב תיעוד מלא" &gt; docs.md &amp;
+wait
+
+echo "✅ Feature מוכן! קוד + Tests + Docs"</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔍 צוות 2 — Security Audit אוטומטי</h2>
+        <div class="code-block">
+          <span class="code-label">security_audit.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>#!/bin/bash
+echo "🔍 מריץ Security Audit מקיף..."
+
+<span class="comment"># 4 סוכנים במקביל — כל אחד בודק דבר אחר</span>
+claude -p "בדוק SQL injection בכל הקוד" &gt; sql_audit.md &amp;
+claude -p "בדוק XSS vulnerabilities בכל ה-HTML ו-JS" &gt; xss_audit.md &amp;
+claude -p "בדוק אם יש secrets/passwords חשופים בקוד" &gt; secrets_audit.md &amp;
+claude -p "בדוק שכל ה-API endpoints מאובטחים" &gt; api_audit.md &amp;
+wait
+
+<span class="comment"># סוכן חמישי מלכד הכל לדוח</span>
+cat sql_audit.md xss_audit.md secrets_audit.md api_audit.md | \
+claude -p "לכד את כל הממצאים לדוח אחד מסודר לפי חומרה" &gt; SECURITY_REPORT.md
+
+echo "🛡️ דוח אבטחה נוצר: SECURITY_REPORT.md"</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📊 צוות 3 — ניתוח קוד Legacy</h2>
+        <div class="code-block">
+          <span class="code-label">analyze_legacy.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>#!/bin/bash
+<span class="comment"># ניתוח קוד ישן ויצירת תוכנית שיפור</span>
+
+claude -p "נתח את כל הקוד ב-src/ ומצא: קוד כפול, פונקציות ארוכות מדי, missing tests" &gt; analysis.md &amp;
+claude -p "נתח את הארכיטקטורה ומצא: tight coupling, missing abstractions" &gt; architecture.md &amp;
+claude -p "בדוק performance: loops מיותרים, N+1 queries, memory leaks" &gt; performance.md &amp;
+wait
+
+claude -p "בהתבסס על: $(cat analysis.md architecture.md performance.md) — צור roadmap מסודר לשיפור, לפי עדיפות" &gt; REFACTOR_ROADMAP.md
+
+echo "📋 Roadmap נוצר!"</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 14: SDK ════════ -->
+    <div class="page" data-id="sdk" data-title="Agent SDK">
+      <div class="page-hero">
+        <span class="emoji">🛠️</span>
+        <h1><span class="gradient-text">Agent SDK</span></h1>
+        <p class="subtitle">בנה אפליקציות מלאות עם Claude כמנוע</p>
+      </div>
+
+      <div class="card">
+        <h2>📦 התקנה</h2>
+        <div class="code-block">
+          <span class="code-label">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code><span class="comment"># Python:</span>
+pip install anthropic
+
+<span class="comment"># Node.js:</span>
+npm install @anthropic-ai/sdk</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🤖 סוכן בסיסי עם Tools</h2>
+        <div class="code-block">
+          <span class="code-label">agent.py</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>import anthropic
+import subprocess
+
+client = anthropic.Anthropic()
+
+tools = [
+    {
+        "name": "run_command",
+        "description": "מריץ פקודה בטרמינל",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "description": "הפקודה להריץ"}
+            },
+            "required": ["command"]
+        }
+    }
+]
+
+def run_agent(task):
+    messages = [{"role": "user", "content": task}]
+
+    while True:
+        response = client.messages.create(
+            model="claude-sonnet-4-5",
+            max_tokens=4096,
+            tools=tools,
+            messages=messages
+        )
+
+        if response.stop_reason == "end_turn":
+            return response.content[0].text
+
+        <span class="comment"># Claude רוצה להשתמש בכלי</span>
+        for block in response.content:
+            if block.type == "tool_use":
+                result = subprocess.run(
+                    block.input["command"], shell=True, capture_output=True, text=True
+                )
+                messages.append({"role": "assistant", "content": response.content})
+                messages.append({
+                    "role": "user",
+                    "content": [{"type": "tool_result", "tool_use_id": block.id, "content": result.stdout}]
+                })
+                break
+
+<span class="comment"># שימוש:</span>
+result = run_agent("מה הקבצים בתיקיה הנוכחית? מה גודל כל אחד?")
+print(result)</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🌐 Orchestrator מלא</h2>
+        <div class="code-block">
+          <span class="code-label">orchestrator.py</span>
+          <button class="copy-btn" onclick="copyCode(this)">העתק</button>
+          <code>import anthropic
+import asyncio
+
+client = anthropic.Anthropic()
+
+class Orchestrator:
+    def __init__(self, goal):
+        self.goal = goal
+        self.results = {}
+
+    async def spawn_agent(self, name, task):
+        """הפעל סוכן עם משימה"""
+        response = client.messages.create(
+            model="claude-sonnet-4-5",
+            max_tokens=2000,
+            system=f"אתה סוכן {name}. בצע את המשימה שלך במדויק.",
+            messages=[{"role": "user", "content": task}]
+        )
+        self.results[name] = response.content[0].text
+        print(f"✅ {name} סיים")
+        return self.results[name]
+
+    async def run(self):
+        <span class="comment"># שלב 1: תכנן</span>
+        plan = await self.spawn_agent("Planner", f"תכנן: {self.goal}")
+
+        <span class="comment"># שלב 2: הפעל צוות במקביל</span>
+        await asyncio.gather(
+            self.spawn_agent("Developer", f"פתח: {self.goal}. תכנון: {plan}"),
+            self.spawn_agent("Tester",    f"כתוב tests ל: {self.goal}"),
+            self.spawn_agent("Reviewer",  f"בדוק סיכוני אבטחה ב: {self.goal}")
+        )
+
+        <span class="comment"># שלב 3: לכד תוצאות</span>
+        summary = await self.spawn_agent("Merger", f"לכד הכל: {self.results}")
+        return summary
+
+<span class="comment"># שימוש:</span>
+orch = Orchestrator("אפליקציית login עם JWT")
+result = asyncio.run(orch.run())
+print(result)</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ PAGE 15: TIPS ════════ -->
+    <div class="page" data-id="tips" data-title="טיפים ממומחים">
+      <div class="page-hero">
+        <span class="emoji">🏆</span>
+        <h1>טיפים <span class="gradient-text">ממומחים</span></h1>
+        <p class="subtitle">הסודות שיהפכו אותך לאלוף Claude Code</p>
+      </div>
+
+      <div class="card">
+        <h2>💰 חיסכון בכסף</h2>
+        <ul>
+          <li>✂️ השתמש ב-<strong>/compact</strong> כשהשיחה ארוכה — חוסך 60-70% tokens</li>
+          <li>🧹 <strong>/clear</strong> בין נושאים שונים — לא לגרור context מיותר</li>
+          <li>📝 כתוב <strong>CLAUDE.md</strong> טוב — פחות הסברים בכל שיחה</li>
+          <li>🎯 <strong>claude-haiku</strong> לשאלות פשוטות, <strong>claude-opus</strong> רק למורכבות</li>
+          <li>🔁 <strong>claude -p</strong> (print mode) לשאלות חד פעמיות — לא מצטבר context</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>⚡ מהירות ויעילות</h2>
+        <ul>
+          <li>🤖 <strong>Subagents במקביל:</strong> "השתמש ב-agents, הרץ X ו-Y במקביל" — חוסך 50% זמן</li>
+          <li>📋 <strong>תן הקשר מלא:</strong> עדיף להגיד הכל פעם אחת מלהתכתב 10 פעמים</li>
+          <li>🎯 <strong>בקש פורמט ספציפי:</strong> "תן לי רק את הקוד, בלי הסברים"</li>
+          <li>🔄 <strong>Iterative approach:</strong> Start small, iterate fast</li>
+          <li>📄 <strong>קובץ CLAUDE.md מפורט</strong> = פחות שאלות חוזרות</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>🛡️ עבודה בטוחה</h2>
+        <ul>
+          <li>🔒 <strong>הגדר permissions</strong> בsettings.json — מנע פעולות מסוכנות</li>
+          <li>🌿 <strong>עבוד תמיד על branch</strong> — לא על main ישירות</li>
+          <li>📸 <strong>commit לפני שינויים גדולים</strong> — קל לחזור</li>
+          <li>👀 <strong>תמיד עיין בקוד</strong> לפני שמריץ — Claude לפעמים טועה</li>
+          <li>🚫 <strong>לעולם אל תחלוק API key</strong> — שמור אותו ב-.env ולא ב-git</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>🎨 Prompting מתקדם</h2>
+        <div class="code-block">
+          <span class="code-label">דוגמאות לפרומפטים מנצחים</span>
+          <code><span class="comment"># תן תפקיד:</span>
+"אתה senior developer עם 10 שנות ניסיון ב-React. עיין בקוד הזה..."
+
+<span class="comment"># בקש מבנה:</span>
+"כתוב לי פונקציה. פורמט: [קוד] [הסבר קצר] [דוגמת שימוש]"
+
+<span class="comment"># הגבל היקף:</span>
+"שנה רק את הפונקציה handleClick, אל תיגע ביתר הקוד"
+
+<span class="comment"># Subagents לעבודה מקבילה:</span>
+"השתמש ב-agents: שלח אחד לקרוא את כל הקבצים, שני לנתח, ואז לכד תוצאות"
+
+<span class="comment"># בקש חלופות:</span>
+"תן לי 3 דרכים לפתור את הבעיה הזאת — מפשוטה למורכבת"</code>
+        </div>
+      </div>
+
+      <div class="card" style="background:linear-gradient(135deg,rgba(108,99,255,0.15),rgba(67,203,255,0.1));border-color:var(--primary)">
+        <h2>🎉 סיימת את הפורטל!</h2>
+        <p>עכשיו אתה יודע הכל — מהתקנה בסיסית עד בניית צוות סוכנים מלא.</p>
+        <br>
+        <p><strong>הצעד הבא שלך:</strong></p>
+        <ul style="margin-top:8px">
+          <li>✅ פתח Claude Code בפרויקט אמיתי שלך</li>
+          <li>✅ הרץ /init ובנה CLAUDE.md</li>
+          <li>✅ נסה להפעיל subagents למשימה מקבילה</li>
+          <li>✅ הגדר Hook אחד שימושי</li>
+        </ul>
+        <br>
+        <p style="color:var(--primary);font-weight:700">בהצלחה! 🚀</p>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="bottom-nav" id="bottomNav">
+    <button class="btn-secondary" id="prevBtn" disabled>&#x2B05; הקודם</button>
+    <button class="btn-primary" id="nextBtn">הבא &#x27A1;</button>
+  </footer>
+</div>
+
+<script>// ===== STATE =====
+const PAGES = Array.from(document.querySelectorAll('.page[data-id]'));
+let currentIndex = 0;
+let completed = new Set(JSON.parse(localStorage.getItem('cc_completed') || '[]'));
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  const savedPage = localStorage.getItem('cc_current') || PAGES[0].dataset.id;
+  const savedIdx = PAGES.findIndex(p => p.dataset.id === savedPage);
+  navigateTo(savedIdx >= 0 ? savedIdx : 0, false);
+  updateSidebar();
+  updateProgress();
+  initSidebar();
+});
+
+// ===== NAVIGATION =====
+function navigateTo(idx, animate = true) {
+  if (idx < 0 || idx >= PAGES.length) return;
+
+  // Mark old page completed
+  if (currentIndex !== idx && PAGES[currentIndex]) {
+    completed.add(PAGES[currentIndex].dataset.id);
+    localStorage.setItem('cc_completed', JSON.stringify([...completed]));
+  }
+
+  PAGES.forEach(p => p.classList.remove('active'));
+  currentIndex = idx;
+  const page = PAGES[currentIndex];
+  page.classList.add('active');
+  if (animate) page.classList.add('anim');
+  setTimeout(() => page.classList.remove('anim'), 400);
+
+  // Scroll top
+  document.querySelector('.content').scrollTop = 0;
+  window.scrollTo(0, 0);
+
+  // Update UI
+  localStorage.setItem('cc_current', page.dataset.id);
+  updateSidebar();
+  updateProgress();
+  updateNav();
+  document.getElementById('topbarTitle').textContent = page.dataset.title || '';
+}
+
+function updateNav() {
+  document.getElementById('prevBtn').disabled = currentIndex === 0;
+  document.getElementById('nextBtn').disabled = currentIndex === PAGES.length - 1;
+}
+
+function updateProgress() {
+  const done = PAGES.filter(p => completed.has(p.dataset.id)).length;
+  const pct = Math.round((done / PAGES.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = done + ' / ' + PAGES.length + ' שיעורים';
+}
+
+function updateSidebar() {
+  document.querySelectorAll('.nav-link').forEach(link => {
+    const id = link.dataset.page;
+    link.classList.remove('active', 'completed');
+    if (PAGES[currentIndex] && PAGES[currentIndex].dataset.id === id) link.classList.add('active');
+    else if (completed.has(id)) link.classList.add('completed');
+  });
+}
+
+// ===== EVENTS =====
+document.getElementById('nextBtn').addEventListener('click', () => navigateTo(currentIndex + 1));
+document.getElementById('prevBtn').addEventListener('click', () => navigateTo(currentIndex - 1));
+
+document.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const id = link.dataset.page;
+    const idx = PAGES.findIndex(p => p.dataset.id === id);
+    if (idx >= 0) navigateTo(idx);
+    if (window.innerWidth <= 768) toggleSidebar(false);
+  });
+});
+
+// ===== SIDEBAR =====
+function initSidebar() {
+  const menuBtn = document.getElementById('menuBtn');
+  const closeSidebar = document.getElementById('closeSidebar');
+  if (window.innerWidth <= 768) toggleSidebar(false);
+  menuBtn.addEventListener('click', () => toggleSidebar());
+  closeSidebar.addEventListener('click', () => toggleSidebar(false));
+}
+
+function toggleSidebar(force) {
+  const sidebar = document.getElementById('sidebar');
+  const wrapper = document.querySelector('.main-wrapper');
+  const bottomNav = document.querySelector('.bottom-nav');
+  const open = force !== undefined ? force : sidebar.classList.contains('hidden');
+  sidebar.classList.toggle('hidden', !open);
+  wrapper.classList.toggle('full', !open);
+  bottomNav.classList.toggle('full', !open);
+}
+
+// ===== COPY CODE =====
+window.copyCode = function(btn) {
+  const block = btn.closest('.code-block');
+  const text = block.querySelector('code').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ הועתק!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'העתק'; btn.classList.remove('copied'); }, 2000);
+  });
+};
+
+// ===== TABS =====
+window.switchTab = function(btn, tabId) {
+  const container = btn.closest('.tabs-wrapper') || document.querySelector('.page.active');
+  container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  container.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const target = container.querySelector('#' + tabId) || document.getElementById(tabId);
+  if (target) target.classList.add('active');
+};
+
+// ===== QUIZ =====
+window.answerQuiz = function(btn, correct) {
+  const opts = btn.closest('.quiz-options').querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.setAttribute('disabled', true));
+  btn.classList.add(correct ? 'correct' : 'wrong');
+  const feedback = btn.closest('.quiz-card').querySelector('.quiz-feedback');
+  if (feedback) {
+    feedback.style.display = 'block';
+    feedback.textContent = correct ? '✅ נכון!' : '❌ לא נכון, נסה שוב בשיעור הבא.';
+    feedback.style.color = correct ? 'var(--success)' : 'var(--secondary)';
+  }
+};
+</script>
+</body>
+</html>
